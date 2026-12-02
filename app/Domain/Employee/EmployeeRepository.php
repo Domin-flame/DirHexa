@@ -15,4 +15,8 @@ interface EmployeeRepository
 
     /** @return Employee[] */
     public function search(?string $query, ?string $department, bool $includeArchived): array;
+
+    public function delete(int $id): void;
+
+    public function countInDepartment(string $department): int;
 }

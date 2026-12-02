@@ -63,6 +63,16 @@ final class EloquentEmployeeRepository implements EmployeeRepository
         return $builder->get()->map(fn (EmployeeModel $m) => $this->toDomain($m))->all();
     }
 
+    public function delete(int $id): void
+    {
+        EmployeeModel::whereKey($id)->delete();
+    }
+
+    public function countInDepartment(string $department): int
+    {
+        return EmployeeModel::where('department', $department)->count();
+    }
+
     private function toDomain(EmployeeModel $m): Employee
     {
         return new Employee(

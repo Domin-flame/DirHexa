@@ -3,4 +3,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Employee;
 
-final class EmployeeNotFound extends DomainRuleViolation {}
+use App\Domain\Shared\NotFound;
+
+final class EmployeeNotFound extends NotFound {}

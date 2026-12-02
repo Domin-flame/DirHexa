@@ -46,4 +46,14 @@ final class InMemoryEmployeeRepository implements EmployeeRepository
         });
         return array_values($found);
     }
+
+    public function delete(int $id): void
+    {
+        unset($this->items[$id]);
+    }
+
+    public function countInDepartment(string $department): int
+    {
+        return count(array_filter($this->items, fn (Employee $e) => $e->department === $department));
+    }
 }

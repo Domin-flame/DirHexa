@@ -3,4 +3,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Employee;
 
-final class DuplicateEmail extends DomainRuleViolation {}
+use App\Domain\Shared\Conflict;
+
+final class DuplicateEmail extends Conflict {}

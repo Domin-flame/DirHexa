@@ -33,10 +33,24 @@ final readonly class Employee
             $this->phone, $this->department, $this->position, $this->archived);
     }
 
-    // Règle métier : on archive, on ne supprime pas
+    public function withDetails(
+        string $firstName, string $lastName, Email $email,
+        PhoneNumber $phone, string $department, string $position,
+    ): self {
+        return new self($this->id, $firstName, $lastName, $email,
+            $phone, $department, $position, $this->archived);
+    }
+
+    // Règle métier : on archive d'abord, la suppression définitive vient ensuite
     public function archive(): self
     {
         return new self($this->id, $this->firstName, $this->lastName, $this->email,
             $this->phone, $this->department, $this->position, true);
+    }
+
+    public function unarchive(): self
+    {
+        return new self($this->id, $this->firstName, $this->lastName, $this->email,
+            $this->phone, $this->department, $this->position, false);
     }
 }

@@ -33,3 +33,17 @@ button:disabled { opacity: .6; cursor: wait; }
 .small { font-size: .8rem; }
 .badge { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: .72rem; color: var(--muted); }
 .error { color: var(--err); font-size: .9rem; margin: 8px 0; }
+.stack { display: grid; gap: 16px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.list li { align-items: flex-start; }
+.list .actions { justify-content: flex-end; }
+button.danger { color: var(--err); border-color: var(--err); }
+button.primary { width: auto; flex: 1; }
+.notice { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 8px; font-size: .92rem; }
+.chips { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: .88rem; }
+.chips button { border: none; padding: 0 8px; font-size: 1.1rem; line-height: 1.4; color: var(--muted); }
+.chips button:hover { color: var(--err); }
+.inline { display: flex; gap: 8px; }
+.inline input { margin-top: 0; }
+@media (max-width: 800px) { .list li { flex-direction: column; } .list .actions { justify-content: flex-start; } }

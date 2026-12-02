@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { archiveEmployee, createEmployee, listEmployees } from './api.js'
+import {
+  archiveEmployee, createDepartment, createEmployee, deleteDepartment, deleteEmployee,
+  listDepartments, listEmployees, unarchiveEmployee, updateEmployee,
+} from './api.js'
 
 const EMPTY = { first_name: '', last_name: '', email: '', phone: '', department: '', position: '' }
 
@@ -11,18 +14,21 @@ export default function App() {
   const [includeArchived, setIncludeArchived] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
   const [form, setForm] = useState(EMPTY)
+  const [editing, setEditing] = useState(null)
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const refreshDepartments = useCallback(async () => {
-    try {
-      const all = await listEmployees({ includeArchived: true })
-      setDepartments([...new Set(all.map((e) => e.department))].sort())
-    } catch {
-      /* le filtre reste simplement vide */
-    }
-  }, [])
+  const [newDept, setNewDept] = useState('')
+  const [deptError, setDeptError] = useState('')
+
+  const loadEmployees = useCallback(
+    () => listEmployees({ q, department, includeArchived }).then(setEmployees),
+    [q, department, includeArchived],
+  )
+  const loadDepartments = useCallback(() => listDepartments().then(setDepartments), [])
 
   // Recherche avec un petit délai pour ne pas appeler l'API à chaque frappe
   useEffect(() => {
@@ -48,12 +54,41 @@ export default function App() {
   }, [q, department, includeArchived])
 
   useEffect(() => {
-    refreshDepartments()
-  }, [refreshDepartments])
+    loadDepartments().catch((e) => setError(e.message))
+  }, [loadDepartments])
 
-  async function reload() {
-    setEmployees(await listEmployees({ q, department, includeArchived }))
-    refreshDepartments()
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(''), 3000)
+    return () => clearTimeout(t)
+  }, [notice])
+
+  // Exécute une action sur un employé, recharge la liste, affiche un message
+  async function act(fn, successMessage) {
+    setError('')
+    try {
+      await fn()
+      await loadEmployees()
+      setNotice(successMessage)
+    } catch (e) {
+      setError(e.message)
+    }
+  }
+
+  function resetForm() {
+    setForm(EMPTY)
+    setEditing(null)
+    setFormError('')
+  }
+
+  function startEdit(emp) {
+    setEditing(emp)
+    setFormError('')
+    setForm({
+      first_name: emp.first_name, last_name: emp.last_name, email: emp.email,
+      phone: emp.phone, department: emp.department, position: emp.position,
+    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function onSubmit(e) {
@@ -61,9 +96,11 @@ export default function App() {
     setSaving(true)
     setFormError('')
     try {
-      await createEmployee(form)
-      setForm(EMPTY)
-      await reload()
+      if (editing) await updateEmployee(editing.id, form)
+      else await createEmployee(form)
+      setNotice(editing ? 'Employé modifié.' : 'Employé ajouté.')
+      resetForm()
+      await loadEmployees()
     } catch (err) {
       setFormError(err.message)
     } finally {
@@ -71,25 +108,36 @@ export default function App() {
     }
   }
 
-  async function onArchive(emp) {
-    if (!window.confirm(`Archiver ${emp.first_name} ${emp.last_name} ?`)) return
+  async function onAddDepartment(e) {
+    e.preventDefault()
+    setDeptError('')
     try {
-      await archiveEmployee(emp.id)
-      await reload()
+      await createDepartment(newDept)
+      setNewDept('')
+      await loadDepartments()
+      setNotice('Département ajouté.')
     } catch (err) {
-      setError(err.message)
+      setDeptError(err.message)
     }
   }
 
-  const field = (name, label, props = {}) => (
+  async function onDeleteDepartment(dep) {
+    if (!window.confirm(`Supprimer le département « ${dep.name} » ?`)) return
+    setDeptError('')
+    try {
+      await deleteDepartment(dep.id)
+      if (department === dep.name) setDepartment('')
+      await loadDepartments()
+      setNotice('Département supprimé.')
+    } catch (err) {
+      setDeptError(err.message)
+    }
+  }
+
+  const text = (name, label, props = {}) => (
     <label>
       {label}
-      <input
-        value={form[name]}
-        onChange={(e) => setForm({ ...form, [name]: e.target.value })}
-        required
-        {...props}
-      />
+      <input value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} required {...props} />
     </label>
   )
 
@@ -100,47 +148,64 @@ export default function App() {
         <p className="sub">Front React branché sur l'API Laravel (architecture hexagonale)</p>
       </header>
 
+      {notice && <p className="notice" role="status">{notice}</p>}
+
       <div className="layout">
-        <section className="card">
-          <h2>Ajouter un employé</h2>
-          <form onSubmit={onSubmit}>
-            <div className="two">
-              {field('first_name', 'Prénom')}
-              {field('last_name', 'Nom')}
-            </div>
-            {field('email', 'Email', { type: 'email' })}
-            {field('phone', 'Téléphone', { placeholder: '6 99 12 34 56' })}
-            <div className="two">
-              {field('department', 'Département', { list: 'depts' })}
-              {field('position', 'Poste')}
-            </div>
-            <datalist id="depts">
+        <div className="stack">
+          <section className="card">
+            <h2>{editing ? `Modifier ${editing.first_name} ${editing.last_name}` : 'Ajouter un employé'}</h2>
+            <form onSubmit={onSubmit}>
+              <div className="two">
+                {text('first_name', 'Prénom')}
+                {text('last_name', 'Nom')}
+              </div>
+              {text('email', 'Email', { type: 'email' })}
+              {text('phone', 'Téléphone', { placeholder: '6 99 12 34 56' })}
+              <div className="two">
+                <label>
+                  Département
+                  <select value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} required>
+                    <option value="">Choisir…</option>
+                    {departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+                  </select>
+                </label>
+                {text('position', 'Poste')}
+              </div>
+              {formError && <p className="error" role="alert">{formError}</p>}
+              <div className="actions">
+                <button className="primary" disabled={saving}>
+                  {saving ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Ajouter'}
+                </button>
+                {editing && <button type="button" onClick={resetForm}>Annuler</button>}
+              </div>
+            </form>
+          </section>
+
+          <section className="card">
+            <h2>Départements</h2>
+            <ul className="chips">
               {departments.map((d) => (
-                <option key={d} value={d} />
+                <li key={d.id}>
+                  {d.name}
+                  <button type="button" aria-label={`Supprimer ${d.name}`} onClick={() => onDeleteDepartment(d)}>×</button>
+                </li>
               ))}
-            </datalist>
-            {formError && <p className="error" role="alert">{formError}</p>}
-            <button className="primary" disabled={saving}>
-              {saving ? 'Enregistrement…' : 'Ajouter'}
-            </button>
-          </form>
-        </section>
+            </ul>
+            <form className="inline" onSubmit={onAddDepartment}>
+              <input value={newDept} onChange={(e) => setNewDept(e.target.value)} placeholder="Nouveau département" required aria-label="Nouveau département" />
+              <button>Ajouter</button>
+            </form>
+            {deptError && <p className="error" role="alert">{deptError}</p>}
+          </section>
+        </div>
 
         <section className="card">
           <h2>Employés</h2>
           <div className="filters">
-            <input
-              type="search"
-              placeholder="Rechercher un nom ou un email"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              aria-label="Recherche"
-            />
+            <input type="search" placeholder="Rechercher un nom ou un email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Recherche" />
             <select value={department} onChange={(e) => setDepartment(e.target.value)} aria-label="Département">
               <option value="">Tous les départements</option>
-              {departments.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
+              {departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
             </select>
           </div>
           <label className="check">
@@ -161,7 +226,34 @@ export default function App() {
                   <div className="muted">{emp.position} · {emp.department}</div>
                   <div className="muted small">{emp.email} · {emp.phone}</div>
                 </div>
-                {!emp.archived && <button onClick={() => onArchive(emp)}>Archiver</button>}
+                <div className="actions">
+                  <button onClick={() => startEdit(emp)}>Modifier</button>
+                  {emp.archived ? (
+                    <>
+                      <button onClick={() => act(() => unarchiveEmployee(emp.id), 'Employé désarchivé.')}>Désarchiver</button>
+                      <button
+                        className="danger"
+                        onClick={() => {
+                          if (window.confirm(`Supprimer définitivement ${emp.first_name} ${emp.last_name} ?`)) {
+                            act(() => deleteEmployee(emp.id), 'Employé supprimé.')
+                          }
+                        }}
+                      >
+                        Supprimer
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Archiver ${emp.first_name} ${emp.last_name} ?`)) {
+                          act(() => archiveEmployee(emp.id), 'Employé archivé.')
+                        }
+                      }}
+                    >
+                      Archiver
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>

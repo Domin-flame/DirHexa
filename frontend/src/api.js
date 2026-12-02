@@ -1,5 +1,6 @@
 // Couche d'accès à l'API Laravel : le reste de l'app ne connaît que ces fonctions
-const BASE = '/api/employees'
+const EMP = '/api/employees'
+const DEP = '/api/departments'
 
 async function request(url, options = {}) {
   const res = await fetch(url, {
@@ -13,7 +14,7 @@ async function request(url, options = {}) {
   try {
     data = await res.json()
   } catch {
-    /* réponse sans JSON */
+    /* réponse vide (204) */
   }
   if (!res.ok) {
     // Erreur métier : { error }, erreur de validation Laravel : { message, errors }
@@ -23,21 +24,21 @@ async function request(url, options = {}) {
   return data
 }
 
+const json = (method, body) => ({ method, body: JSON.stringify(body) })
+
 export async function listEmployees({ q = '', department = '', includeArchived = false } = {}) {
   const params = new URLSearchParams()
   if (q.trim()) params.set('q', q.trim())
   if (department) params.set('department', department)
   if (includeArchived) params.set('include_archived', '1')
-  const data = await request(`${BASE}?${params}`)
-  return data.data
+  return (await request(`${EMP}?${params}`)).data
 }
+export const createEmployee = async (payload) => (await request(EMP, json('POST', payload))).data
+export const updateEmployee = async (id, payload) => (await request(`${EMP}/${id}`, json('PUT', payload))).data
+export const archiveEmployee = (id) => request(`${EMP}/${id}/archive`, { method: 'POST' })
+export const unarchiveEmployee = (id) => request(`${EMP}/${id}/unarchive`, { method: 'POST' })
+export const deleteEmployee = (id) => request(`${EMP}/${id}`, { method: 'DELETE' })
 
-export async function createEmployee(payload) {
-  const data = await request(BASE, { method: 'POST', body: JSON.stringify(payload) })
-  return data.data
-}
-
-export async function archiveEmployee(id) {
-  const data = await request(`${BASE}/${id}/archive`, { method: 'POST' })
-  return data.data
-}
+export const listDepartments = async () => (await request(DEP)).data
+export const createDepartment = async (name) => (await request(DEP, json('POST', { name }))).data
+export const deleteDepartment = (id) => request(`${DEP}/${id}`, { method: 'DELETE' })
