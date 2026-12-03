@@ -1,0 +1,36 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /data/database.sqlite
+      PHP_CLI_SERVER_WORKERS: "4"
+    volumes:
+      - .:/var/www            # ton code, modifiable depuis Windows
+      - /var/www/vendor       # garde les dépendances installées dans l'image
+      - dbdata:/data          # la base SQLite survit aux redémarrages
+    command: >
+      sh -c "rm -f bootstrap/cache/packages.php bootstrap/cache/services.php;
+      [ -f .env ] || cp .env.example .env;
+      grep -q '^APP_KEY=.\+' .env || php artisan key:generate --force;
+      touch /data/database.sqlite;
+      php artisan migrate --force &&
+      php -S 0.0.0.0:8000 -t public"
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      API_URL: http://backend:8000
+      CHOKIDAR_USEPOLLING: "true"   # nécessaire pour détecter les changements sous Windows
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  dbdata:
