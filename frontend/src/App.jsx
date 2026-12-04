@@ -145,7 +145,7 @@ export default function App() {
     <main>
       <header>
         <h1>Annuaire</h1>
-        <p className="sub">Front React branché sur l'API Laravel (architecture hexagonale)</p>
+        <p className="sub">Gestion des employés et des départements</p>
       </header>
 
       {notice && <p className="notice" role="status">{notice}</p>}
