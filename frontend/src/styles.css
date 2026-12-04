@@ -47,3 +47,15 @@ button.primary { width: auto; flex: 1; }
 .inline { display: flex; gap: 8px; }
 .inline input { margin-top: 0; }
 @media (max-width: 800px) { .list li { flex-direction: column; } .list .actions { justify-content: flex-start; } }
+.group { margin-top: 20px; }
+.group h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: .95rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.count { padding: 0 8px; border: 1px solid var(--line); border-radius: 999px; font-size: .75rem; font-weight: 400; color: var(--muted); }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.person { display: flex; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.person.archived { opacity: .55; }
+.avatar { flex: none; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; letter-spacing: .5px; }
+.info { min-width: 0; flex: 1; }
+.info .small { overflow-wrap: anywhere; }
+.actions.mini { margin-top: 10px; gap: 6px; }
+.actions.mini button { padding: 3px 10px; font-size: .8rem; }

@@ -1,8 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   archiveEmployee, createDepartment, createEmployee, deleteDepartment, deleteEmployee,
   listDepartments, listEmployees, unarchiveEmployee, updateEmployee,
 } from './api.js'
+
+// Une couleur stable par département, pour les avatars et les titres de groupe
+const PALETTE = ['#4f46e5', '#1f7a8c', '#e07a1f', '#2e8b57', '#c0392b', '#8b5cf6', '#0e8a8a', '#b45309']
+function colorFor(text) {
+  let h = 0
+  for (const c of text) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return PALETTE[h % PALETTE.length]
+}
+const initials = (e) => `${e.first_name[0] ?? ''}${e.last_name[0] ?? ''}`.toUpperCase()
 
 const EMPTY = { first_name: '', last_name: '', email: '', phone: '', department: '', position: '' }
 
@@ -134,6 +143,15 @@ export default function App() {
     }
   }
 
+  const groups = useMemo(() => {
+    const map = new Map()
+    for (const e of employees) {
+      if (!map.has(e.department)) map.set(e.department, [])
+      map.get(e.department).push(e)
+    }
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b, 'fr'))
+  }, [employees])
+
   const text = (name, label, props = {}) => (
     <label>
       {label}
@@ -217,46 +235,59 @@ export default function App() {
           {loading && <p className="muted">Chargement…</p>}
           {!loading && !error && employees.length === 0 && <p className="muted">Aucun employé trouvé.</p>}
 
-          <ul className="list">
-            {employees.map((emp) => (
-              <li key={emp.id} className={emp.archived ? 'archived' : ''}>
-                <div>
-                  <strong>{emp.first_name} {emp.last_name}</strong>
-                  {emp.archived && <span className="badge">archivé</span>}
-                  <div className="muted">{emp.position} · {emp.department}</div>
-                  <div className="muted small">{emp.email} · {emp.phone}</div>
-                </div>
-                <div className="actions">
-                  <button onClick={() => startEdit(emp)}>Modifier</button>
-                  {emp.archived ? (
-                    <>
-                      <button onClick={() => act(() => unarchiveEmployee(emp.id), 'Employé désarchivé.')}>Désarchiver</button>
-                      <button
-                        className="danger"
-                        onClick={() => {
-                          if (window.confirm(`Supprimer définitivement ${emp.first_name} ${emp.last_name} ?`)) {
-                            act(() => deleteEmployee(emp.id), 'Employé supprimé.')
-                          }
-                        }}
-                      >
-                        Supprimer
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Archiver ${emp.first_name} ${emp.last_name} ?`)) {
-                          act(() => archiveEmployee(emp.id), 'Employé archivé.')
-                        }
-                      }}
-                    >
-                      Archiver
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
+          {groups.map(([dept, members]) => (
+            <div className="group" key={dept}>
+              <h3>
+                <span className="dot" style={{ background: colorFor(dept) }} />
+                {dept}
+                <span className="count">{members.length}</span>
+              </h3>
+              <ul className="cards">
+                {members.map((emp) => (
+                  <li key={emp.id} className={`person${emp.archived ? ' archived' : ''}`}>
+                    <div className="avatar" style={{ background: colorFor(emp.department) }} aria-hidden="true">
+                      {initials(emp)}
+                    </div>
+                    <div className="info">
+                      <strong>{emp.first_name} {emp.last_name}</strong>
+                      {emp.archived && <span className="badge">archivé</span>}
+                      <div className="muted">{emp.position}</div>
+                      <div className="muted small">{emp.email}</div>
+                      <div className="muted small">{emp.phone}</div>
+                      <div className="actions mini">
+                        <button onClick={() => startEdit(emp)}>Modifier</button>
+                        {emp.archived ? (
+                          <>
+                            <button onClick={() => act(() => unarchiveEmployee(emp.id), 'Employé désarchivé.')}>Désarchiver</button>
+                            <button
+                              className="danger"
+                              onClick={() => {
+                                if (window.confirm(`Supprimer définitivement ${emp.first_name} ${emp.last_name} ?`)) {
+                                  act(() => deleteEmployee(emp.id), 'Employé supprimé.')
+                                }
+                              }}
+                            >
+                              Supprimer
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Archiver ${emp.first_name} ${emp.last_name} ?`)) {
+                                act(() => archiveEmployee(emp.id), 'Employé archivé.')
+                              }
+                            }}
+                          >
+                            Archiver
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       </div>
     </main>
